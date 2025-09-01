@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Firebase IoT Control</title>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(to right, #a8e6cf, #dcedc1, #a1f0dc);
+      color: #034d2d;
+      text-align: center;
+      padding: 15px;
+      margin: 0;
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+      margin: 0;
+      color: #025c3b;
+    }
+
+    .container {
+      max-width: 450px;
+      margin: auto;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.65);
+      border-radius: 15px;
+      padding: 15px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+    }
+
+    .label {
+      font-weight: bold;
+      margin-top: 8px;
+      color: #034d2d;
+      text-align: left;
+    }
+
+    .bar-container {
+      background: rgba(0, 0, 0, 0.1);
+      border-radius: 15px;
+      height: 25px;
+      width: 100%;
+      overflow: hidden;
+      margin-top: 5px;
+      position: relative; /* penting untuk posisi angka */
+    }
+
+    .bar {
+      height: 100%;
+      border-radius: 15px;
+      transition: width 0.5s ease;
+    }
+
+    /* Gradasi bar sensor */
+    #humBar { background: linear-gradient(90deg, #81ecec, #55efc4); }
+    #tempBar { background: linear-gradient(90deg, #ffeaa7, #fab1a0); }
+
+    .bar-value {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-weight: bold;
+      font-size: 0.9em;
+      color: #025c3b;
+    }
+
+    .buttons {
+      display: flex;
+      justify-content: space-around;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    button {
+      background: #b2f7ef;
+      color: #025c3b;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    button:hover {
+      transform: scale(1.05);
+      background: #81ecec;
+    }
+
+    .mode {
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <p>🌿 Monitoring & Kontrol Realtime</p>
+
+  <div class="container">
+    <!-- Sensor -->
+    <div class="card">
+      <h2>Sensor</h2>
+
+      <div class="label">Kelembaban</div>
+      <div class="bar-container">
+        <div id="humBar" class="bar" style="width:0%"></div>
+        <span id="humVal" class="bar-value">0 %</span>
+      </div>
+
+      <div class="label">Suhu</div>
+      <div class="bar-container">
+        <div id="tempBar" class="bar" style="width:0%"></div>
+        <span id="tempVal" class="bar-value">0 °C</span>
+      </div>
+    </div>
+
+<!-- Mode -->
+<div class="card">
+  <h2>Mode Kontrol</h2>
+  <div class="mode">
+    <button onclick="setMode('auto')">🔄 Otomatis</button>
+    <button onclick="setMode('manual')">⚡ Manual</button>
+  </div>
+  <p>Status Saat Ini: <span id="modeStatus">Loading...</span></p>
+</div>
+
+<script>
+
+</script>
+
+
+    <!-- Kontrol Manual -->
+    <div class="card">
+      <h2>Kontrol Manual</h2>
+      <div class="buttons">
+        <button onclick="controlDevice('fan', 1)">💨 Hidupkan Kipas</button>
+        <button onclick="controlDevice('fan', 0)">❌ Matikan Kipas</button>
+        <button onclick="controlDevice('motor', 1)">💧 Hidupkan Pompa</button>
+        <button onclick="controlDevice('motor', 0)">❌ Matikan Pompa</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==== Konfigurasi Firebase ====
+    const firebaseConfig = {
+      apiKey: "AIzaSyBkDa65_tCb_-DvaVP7lAYQyx9MIaL6I2I",
+      authDomain: "chyper-5d009.firebaseapp.com",
+      databaseURL: "https://chyper-5d009-default-rtdb.firebaseio.com",
+      projectId: "chyper-5d009",
+      storageBucket: "cchyper-5d009.firebasestorage.app",
+      messagingSenderId: "101397970234",
+      appId: "1:101397970234:web:1157df89db7013b140a403"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    // === Listener Data Sensor ===
+    db.ref("sensor/kelembaban").on("value", (snap) => {
+      let val = snap.val() || 0;
+      document.getElementById("humBar").style.width = val + "%";
+      document.getElementById("humVal").innerText = val + " %";
+    });
+
+    db.ref("sensor/suhu").on("value", (snap) => {
+      let val = snap.val() || 0;
+      let persen = Math.min(100, (val/50)*100); // max suhu 50C = 100%
+      document.getElementById("tempBar").style.width = persen + "%";
+      document.getElementById("tempVal").innerText = val + " °C";
+    });
+
+    // === Kontrol Mode ===
+    function setMode(mode) {
+      db.ref("kontrol/mode").set(mode);
+      alert("Mode diubah ke: " + mode);
+    }
+
+    // === Kontrol Manual (Fan/Pump) ===
+    function controlDevice(device, state) {
+      db.ref("kontrol/" + device).set(state);
+      alert(device + " diubah ke: " + (state ? "ON" : "OFF"));
+    }
+
+      // ==== Listener Mode Realtime ====
+  db.ref("kontrol/mode").on("value", (snap) => {
+    let mode = snap.val() || "auto";
+    document.getElementById("modeStatus").innerText = mode.charAt(0).toUpperCase() + mode.slice(1);
+  });
+
+  function setMode(mode) {
+    db.ref("kontrol/mode").set(mode);
+    // alert("Mode diubah ke: " + mode); // bisa dihapus biar tidak terlalu mengganggu
+  }
+  </script>
+</body>
+</html>
